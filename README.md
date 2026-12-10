@@ -1,70 +1,165 @@
 # Fireflies.ai Clone — Meeting Notes & Transcription Platform
 
-A full-stack clone of **Fireflies.ai** built with **Next.js (TypeScript)**, **FastAPI (Python)**, and **SQLite**. Browse a library of meetings, inspect interactive speaker-labeled transcripts with bi-directional media player sync, review AI Super Summaries & extracted Action Items, search across all meetings, ask **AskFred** grounded questions, clip Soundbites, and export notes.
+A full-stack clone of **Fireflies.ai** built with **Next.js (TypeScript)**, **FastAPI (Python)**, **SQLite**, and **Google Gemini AI**. Browse a searchable library of meetings, inspect interactive speaker-labeled transcripts with bi-directional media player & multi-speaker voice sync, read AI Super Summaries and extracted action items, ask **AskFred** grounded questions with clickable timestamp citations, clip Soundbites, and export notes to Markdown, TXT, or PDF.
+
+---
+
+## Table of Contents
+1. [Tech Stack](#tech-stack)
+2. [Features Implemented](#features-implemented)
+3. [Project Structure](#project-structure)
+4. [Architecture Overview](#architecture-overview)
+5. [Database Schema & Design Decisions](#database-schema--design-decisions)
+6. [API Overview & Examples](#api-overview--examples)
+7. [Supported Transcript Formats](#supported-transcript-formats)
+8. [Local Setup Instructions](#local-setup-instructions)
+9. [Environment Variables](#environment-variables)
+10. [Assumptions & Trade-offs](#assumptions--trade-offs)
+11. [Free Deployment Guide (Render + Vercel)](#free-deployment-guide-render--vercel)
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** Next.js 16 (App Router, TypeScript), Tailwind CSS v4, Lucide Icons
-- **Backend:** Python 3.13, FastAPI, SQLAlchemy 2.0, Pydantic v2, Uvicorn
-- **Database:** SQLite with enforced foreign keys (`PRAGMA foreign_keys=ON`), cascade deletes, and composite indexes
+| Layer | Technologies |
+|---|---|
+| **Frontend** | Next.js 16 (App Router, TypeScript), React 19, Tailwind CSS v4, Lucide Icons, Web Speech API (`speechSynthesis`) |
+| **Backend** | Python 3.13, FastAPI, SQLAlchemy 2.0 ORM, Pydantic v2, Uvicorn, `httpx`, `python-dotenv`, `python-multipart` |
+| **Database** | SQLite with `PRAGMA foreign_keys=ON`, cascade deletes, and composite indexing |
+| **AI / LLM** | Google Gemini (`gemini-2.5-flash` with `gemini-2.0-flash` & deterministic local NLP fallback) |
 
 ---
 
-## Key Features
+## Features Implemented
 
-### Core Must-Haves
+### Core Features (Must Have)
 1. **Meetings Library / Dashboard (`/`)**
-   - Fireflies workspace shell with sidebar navigation, top bar, workspace stats, and profile/settings.
-   - Search & filter by title, transcript content, participant, topic tag, date range, and starred status.
-   - Sort by recency (`Newest`, `Oldest`) or duration (`Longest`).
+   - Fireflies workspace shell with collapsible left navigation rail, top navbar, workspace KPIs (Total Meetings, Recorded Audio, Open Action Items, Saved Soundbites), notifications popover, and profile/settings.
+   - Search & filter meetings by title, transcript content, participant, topic tag, date (`date_from`), and starred status.
+   - Sort by recency (`Newest first`, `Oldest first`) or duration (`Longest duration`).
 2. **3-Pane Meeting & Transcript Detail View (`/meetings/[id]`)**
-   - **Left Panel:** AI Smart Filters (All / Questions / Highlights), Sentiment breakdown bar, clickable Speaker Talk-Time analytics, and Chapters/Outline jump links.
-   - **Center Panel:** AI Super Summary (Overview, Shorthand Bullet Notes, Keywords, **"Regenerate with Gemini"** button), interactive Action Items CRUD checklist with clickable source timestamps, **AskFred AI** chat (powered by Gemini with clean formatting & clickable citations), and Notes/Clips tab.
-   - **Right Panel:** Interactive speaker-labeled transcript with live search-within-transcript, match counter + prev/next navigation, yellow `<mark>` highlights, and hover actions (Highlight, Soundbite, Comment, Copy).
-   - **Sticky Media Player:** Play/Pause with **live multi-speaker voice playback** (Web Speech API), `-10s`/`+10s`, playback speed (`0.75x`–`2x`), mute toggle, chapter tick markers, active speaker indicator, and **bi-directional sync** (clicking any transcript line seeks the player; playback/scrubbing highlights and auto-scrolls the active transcript line).
+   - **Left Panel (AI Analytics & Outline):** AI Smart Filters (`All`, `Questions`, `Highlights & Notes`), Sentiment breakdown bar (`Positive / Neutral / Negative %`), clickable Speaker Talk-Time analytics bars (click any speaker to filter transcript), and clickable Chapters/Outline jump links.
+   - **Center Panel (AI Super Summary, AskFred & Clips):**
+     - **AI Super Summary:** Executive overview, shorthand bullet notes, extracted keywords, **"Regenerate with Gemini"** one-click refresh, and interactive **Action Items CRUD** (check/uncheck, inline edit text/assignee/due date, add new task with priority, delete, click source timestamp to jump).
+     - **AskFred AI:** Grounded Q&A chat with quick-prompt chips, clean bold/bullet formatting, and clickable transcript citations.
+     - **Notes & Clips:** Consolidated view of all comments, highlights, and soundbites anchored to the meeting.
+   - **Right Panel (Interactive Transcript):** Color-coded speaker avatars, timestamps, question badges, live **search-within-transcript** with `<mark>` yellow highlighting and prev/next match navigation (`2/5`), auto-scroll toggle, and hover toolbar (**Highlight**, **Soundbite**, **Comment**, **Copy**).
+   - **Sticky Media Player:** Play/Pause with **live browser-native multi-speaker voice playback** (Web Speech API assigning distinct voice/pitch per speaker), `-10s`/`+10s`, playback speed (`0.75x`–`2x`), mute toggle, chapter markers on seek bar, active speaker badge, and **bi-directional sync** (clicking any transcript line seeks the player; playback/scrubbing highlights and auto-scrolls the active transcript line).
 3. **Full CRUD & Persistence**
-   - Create meetings by **pasting a transcript**, **uploading `.vtt` / `.txt` / `.json` files**, or filling a **metadata form**. Automatic parsing & AI summary/chapter/action-item extraction.
+   - Create meetings via **Pasted Transcript**, **File Upload (`.vtt`, `.txt`, `.json`)**, or **Metadata Form**.
    - Edit meeting metadata (title, description, platform, participants, tags, star status).
-   - Delete meetings (cascades cleanly in SQLite).
-   - Create, edit, toggle complete, and delete action items.
+   - Delete meetings with full SQLite cascade cleanup.
+   - Add, edit, toggle completion, and delete action items.
 4. **Placeholder ("Coming Soon") Sections**
-   - Live Bot ("Add to Live Meeting" modal), direct audio/video Speech-to-Text banner, Integrations gallery (Zoom, Google Meet, Teams, Calendar, Slack, Salesforce, HubSpot, Notion), Team/Sharing page, and Workspace Settings.
+   - Live Bot modal (*"Add Fred to Live Meeting"*), direct audio/video speech-to-text banner (`/uploads`), Integrations gallery (`/integrations`: Zoom, Google Meet, Teams, Google Calendar, Slack, Salesforce, HubSpot, Notion), Team & Sharing (`/team`), and Workspace Settings (`/settings`) assuming default logged-in user **Vivek**.
 
 ### Bonus Features Implemented
-- **Comments, Highlights & Soundbites** on transcript segments + dedicated `/soundbites` library.
-- **Export** meeting summary & transcript to **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **Print/PDF**.
-- **Global Search (`Ctrl+K`)** across all meetings, summaries, and spoken transcript segments with deep-link jump-to-timestamp (`?t=seconds`).
-- **Tags / Topics** with filtering across the workspace.
-- **AskFred AI** transcript-grounded Q&A with clickable timestamp citations.
-- **Dark Mode** toggle persisted in `localStorage`.
+- **Comments, Highlights & Soundbites** on transcript segments + dedicated `/soundbites` library with jump-to-timestamp deep links.
+- **Export** meeting summary & full transcript as **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **Print / Save PDF**.
+- **Global Search (`Ctrl+K`)** across meeting titles, summaries, speakers, and transcript lines with `?t=seconds` deep-linking.
+- **Tags / Topics** with workspace-wide filtering.
+- **AskFred AI** Gemini-powered meeting Q&A chat with clickable timestamp citations.
+- **Dark Mode** persisted in `localStorage`.
+
+---
+
+## Project Structure
+
+```text
+fireflies-clone/
+├── backend/
+│   ├── app/
+│   │   ├── main.py                      # FastAPI app, CORS middleware, lifespan (init + auto-seed)
+│   │   ├── config.py                    # Environment config (.env loader, DB URL, GEMINI_API_KEY)
+│   │   ├── database.py                  # SQLAlchemy engine, SessionLocal, SQLite FK pragma hook
+│   │   ├── models.py                    # 7 normalized SQLAlchemy ORM models + indexes
+│   │   ├── schemas.py                   # Pydantic v2 request/response schemas
+│   │   ├── seed.py                      # Idempotent seeder (10 realistic meetings + transcripts)
+│   │   ├── routers/
+│   │   │   ├── meetings.py              # Meetings CRUD, file upload, export, regenerate, AskFred
+│   │   │   ├── action_items.py          # Action items CRUD & completion toggle
+│   │   │   ├── annotations.py           # Comments, highlights, and soundbites CRUD
+│   │   │   ├── search.py                # Global cross-meeting search
+│   │   │   └── tags.py                  # Workspace tags with meeting counts
+│   │   └── services/
+│   │       ├── transcript_parser.py     # Parsers for .vtt, .txt, .json & pasted transcripts
+│   │       ├── summarizer.py            # Gemini AI analyzer + AskFred Q&A + local NLP fallback
+│   │       └── exporter.py              # Markdown (.md) and Plain Text (.txt) formatters
+│   ├── requirements.txt
+│   └── Procfile                         # Process entrypoint for Render / Railway
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── layout.tsx               # Root layout (ThemeProvider, ToastProvider, AppShell)
+│   │   │   ├── page.tsx                 # Meetings Library / Dashboard
+│   │   │   ├── meetings/[id]/page.tsx   # 3-Pane Meeting Detail + Web Speech API Media Player
+│   │   │   ├── soundbites/page.tsx      # Soundbites, Highlights & Comments library
+│   │   │   ├── uploads/page.tsx         # Upload / Paste transcript center
+│   │   │   ├── integrations/page.tsx    # Integrations hub (Coming Soon)
+│   │   │   ├── team/page.tsx            # Team & Collaboration (Coming Soon)
+│   │   │   └── settings/page.tsx        # Profile, Dark Mode & Workspace Settings
+│   │   ├── components/
+│   │   │   ├── layout/AppShell.tsx      # Sidebar, TopNavbar, Ctrl+K Global Search, Live Bot Modal
+│   │   │   ├── meetings/                # CreateMeetingModal, EditMeetingModal
+│   │   │   └── detail/                  # LeftAnalyticsPanel, SummaryNotesPanel, TranscriptPanel, MediaPlayerBar
+│   │   ├── contexts/                    # ThemeContext (Dark/Light), ToastContext
+│   │   └── lib/                         # Typed API client (api.ts), types.ts, format.ts
+│   ├── package.json
+│   └── next.config.ts
+├── render.yaml                          # Render Blueprint config for 1-click backend deploy
+└── README.md
+```
 
 ---
 
 ## Architecture Overview
 
+### High-Level Component Diagram
+
 ```text
-┌─────────────────────────────────────┐         HTTP / JSON         ┌────────────────────────────────────┐
-│        Next.js Frontend (TS)        │ ◄─────────────────────────► │       FastAPI Backend (Python)     │
-│  - AppShell (Sidebar, Ctrl+K, Theme)│                             │  - Routers: meetings, action_items │
-│  - Meetings Library & Filters       │                             │    annotations, search, tags       │
-│  - 3-Pane Detail + Synced Player    │                             │  - Services: transcript_parser,    │
-│  - Soundbites, Uploads, Placeholders│                             │    summarizer, exporter            │
-└─────────────────────────────────────┘                             └─────────────────┬──────────────────┘
-                                                                                      │ SQLAlchemy ORM
-                                                                                      ▼
-                                                                    ┌────────────────────────────────────┐
-                                                                    │      SQLite (fireflies.db)         │
-                                                                    │  7 normalized tables + FK cascades │
-                                                                    └────────────────────────────────────┘
+┌─────────────────────────────────────────┐       REST / JSON       ┌─────────────────────────────────────────┐
+│         Next.js Frontend (TS)           │ ◄─────────────────────► │        FastAPI Backend (Python)         │
+│  - AppShell (Sidebar, Ctrl+K, Theme)    │                         │  - Routers: meetings, action_items,     │
+│  - Meetings Dashboard & Filter Engine   │                         │    annotations, search, tags            │
+│  - 3-Pane Detail View                   │                         │  - Services: transcript_parser,         │
+│  - Bi-Directional Player + Web Speech   │                         │    summarizer, exporter                 │
+└─────────────────────────────────────────┘                         └───────────┬──────────────────┬──────────┘
+                                                                                │                  │
+                                                                 SQLAlchemy ORM │                  │ HTTPS (httpx)
+                                                                                ▼                  ▼
+                                                                    ┌───────────────────┐  ┌───────────────────┐
+                                                                    │ SQLite Database   │  │ Google Gemini API │
+                                                                    │ (fireflies.db)    │  │ gemini-2.5-flash  │
+                                                                    │ 7 tables + FK     │  │ (optional w/      │
+                                                                    │ cascade deletes   │  │  local fallback)  │
+                                                                    └───────────────────┘  └───────────────────┘
+```
+
+### Transcript Ingestion & AI Analysis Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User (Next.js)
+    participant API as FastAPI Router
+    participant P as Transcript Parser
+    participant AI as Gemini / Fallback Analyzer
+    participant DB as SQLite (SQLAlchemy)
+
+    U->>API: POST /api/meetings or /upload (.vtt/.txt/.json)
+    API->>P: parse_transcript_content()
+    P-->>API: Normalized timestamped segments
+    API->>AI: analyze_meeting_transcript()
+    AI-->>API: Overview, bullets, keywords, chapters, action items, sentiment
+    API->>DB: Insert Meeting + Participants + Segments + Chapters + Tasks + Tags
+    DB-->>API: Persisted MeetingDetail
+    API-->>U: 201 Created (redirect to 3-Pane Detail View)
 ```
 
 ---
 
-## Database Schema (SQLite)
+## Database Schema & Design Decisions
 
-Foreign key enforcement (`PRAGMA foreign_keys=ON`) is enabled on every SQLite connection, ensuring deleting a meeting cleanly cascades to all child records (`participants`, `transcript_segments`, `chapters`, `action_items`, `annotations`, and `meeting_tags`).
+Foreign key enforcement (`PRAGMA foreign_keys=ON`) is attached to every SQLite connection via a SQLAlchemy `connect` event listener, guaranteeing referential integrity and automatic cascade deletes.
 
 ```mermaid
 erDiagram
@@ -92,6 +187,8 @@ erDiagram
         float sentiment_positive
         float sentiment_neutral
         float sentiment_negative
+        datetime created_at
+        datetime updated_at
     }
     PARTICIPANTS {
         string id PK
@@ -132,6 +229,7 @@ erDiagram
         boolean is_completed
         string priority
         float source_timestamp
+        datetime created_at
     }
     TAGS {
         string id PK
@@ -146,85 +244,196 @@ erDiagram
         string author_name
         string title
         text content
+        datetime created_at
     }
 ```
 
-| Table | Purpose & Key Columns |
-|---|---|
-| `meetings` | Core meeting record: `id (PK)`, `title`, `description`, `meeting_date`, `duration_seconds`, `platform`, `host_name`, `is_starred`, `summary_overview`, `summary_bullets (JSON)`, `keywords (JSON)`, `sentiment_positive/neutral/negative`, timestamps |
-| `participants` | Speakers/attendees per meeting: `id (PK)`, `meeting_id (FK)`, `name`, `email`, `avatar_color`, `talk_time_seconds`, `word_count` |
-| `transcript_segments` | Ordered dialogue lines: `id (PK)`, `meeting_id (FK)`, `participant_id (FK)`, `speaker_name`, `start_time`, `end_time`, `text`, `sentiment`, `is_question`, `order_index`. Composite index on `(meeting_id, order_index)`. |
-| `chapters` | Topic outline: `id (PK)`, `meeting_id (FK)`, `title`, `summary`, `start_time`, `end_time`, `order_index` |
-| `action_items` | Extracted & user-managed tasks: `id (PK)`, `meeting_id (FK)`, `text`, `assignee`, `due_date`, `is_completed`, `priority`, `source_timestamp` |
-| `tags` & `meeting_tags` | Many-to-many workspace topic tags (`id`, `name`, `color`) |
-| `annotations` | Segment-anchored `comment`, `highlight`, or `soundbite` records (`id`, `meeting_id`, `segment_id`, `kind`, `author_name`, `title`, `content`) |
+### Schema Highlights
+- **Composite Index (`ix_segments_meeting_order`)** on `transcript_segments(meeting_id, order_index)` keeps chronological transcript retrieval fast even on long multi-hour meetings.
+- **Normalized Entities vs. JSON Columns:** Core interactive entities that require independent querying, filtering, or CRUD (`participants`, `transcript_segments`, `chapters`, `action_items`, `tags`, `annotations`) are first-class relational tables; read-together summary metadata (`summary_bullets`, `keywords`) uses JSON columns on `meetings` to avoid unnecessary joins.
+- **UUID Primary Keys** prevent enumeration and make client-side routing (`/meetings/{id}`) clean and collision-free.
+- **Idempotent Startup Seeding:** On startup, `seed_database()` checks existing meeting titles and inserts only missing seed meetings, preserving any user-created meetings across restarts.
 
 ---
 
-## API Overview
+## API Overview & Examples
+
+Interactive OpenAPI / Swagger docs are automatically served at `http://localhost:8000/docs`.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | Health check |
+| `GET` | `/api/health` | Service health check |
 | `GET` | `/api/meetings/stats` | Workspace KPIs (total meetings, duration, open tasks, soundbites) |
 | `GET` | `/api/meetings` | List meetings (`search`, `participant`, `tag`, `platform`, `date_from`, `date_to`, `starred`, `sort`) |
-| `GET` | `/api/meetings/{id}` | Full meeting detail with segments, chapters, action items, tags, annotations |
-| `POST` | `/api/meetings` | Create meeting (form or pasted transcript) with auto-summarization |
-| `POST` | `/api/meetings/upload` | Upload `.vtt`, `.txt`, or `.json` transcript file |
-| `PATCH` | `/api/meetings/{id}` | Update metadata, participants, tags, or star status |
-| `DELETE` | `/api/meetings/{id}` | Delete meeting and cascade child records |
-| `GET` | `/api/meetings/{id}/export?format=md\|txt` | Export meeting as Markdown or Plain Text |
-| `POST` | `/api/meetings/{id}/regenerate` | Regenerate AI summary, bullets, chapters, keywords, sentiment & action items with Gemini |
-| `POST` | `/api/meetings/{id}/ask` | AskFred grounded Q&A with transcript citations (Gemini-powered) |
+| `GET` | `/api/meetings/{id}` | Full meeting detail (participants, segments, chapters, action items, tags, annotations) |
+| `POST` | `/api/meetings` | Create meeting (form, structured segments, or pasted transcript) with AI analysis |
+| `POST` | `/api/meetings/upload` | Multipart upload of `.vtt`, `.txt`, or `.json` transcript file |
+| `PATCH` | `/api/meetings/{id}` | Update title, description, platform, participants, tags, summary, or star status |
+| `DELETE` | `/api/meetings/{id}` | Delete meeting and cascade all child records |
+| `GET` | `/api/meetings/{id}/export?format=md\|txt` | Download formatted Markdown or Plain Text export |
+| `POST` | `/api/meetings/{id}/regenerate` | Re-run Gemini AI analysis to refresh summary, chapters, keywords, sentiment & tasks |
+| `POST` | `/api/meetings/{id}/ask` | AskFred grounded Q&A returning an answer + clickable transcript citations |
 | `POST` | `/api/meetings/{id}/action-items` | Create an action item |
-| `PATCH` | `/api/action-items/{item_id}` | Edit or toggle completion on an action item |
+| `PATCH` | `/api/action-items/{item_id}` | Edit text, assignee, due date, priority, or toggle `is_completed` |
 | `DELETE` | `/api/action-items/{item_id}` | Delete an action item |
-| `GET` | `/api/annotations?kind=...` | List soundbites, highlights, or comments |
-| `POST` | `/api/meetings/{id}/annotations` | Create a comment, highlight, or soundbite on a segment |
+| `GET` | `/api/annotations?kind=soundbite\|highlight\|comment` | List workspace clips/notes (optionally filtered by kind) |
+| `POST` | `/api/meetings/{id}/annotations` | Create a comment, highlight, or soundbite anchored to a transcript segment |
 | `DELETE` | `/api/annotations/{id}` | Delete an annotation |
-| `GET` | `/api/search?q=...` | Global search across titles, summaries, and transcript segments |
-| `GET` | `/api/tags` | List all tags with meeting counts |
+| `GET` | `/api/search?q=...` | Global search across titles, summaries, speakers, and transcript segments |
+| `GET` | `/api/tags` | List all workspace tags with meeting counts |
+
+### Sample API Calls
+
+**Create a meeting from pasted transcript:**
+```bash
+curl -X POST http://localhost:8000/api/meetings \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Q1 Launch Readiness",
+    "platform": "zoom",
+    "participants": ["Vivek", "Priya Nair"],
+    "tags": ["Product", "Launch"],
+    "raw_transcript": "[00:00] Vivek: Let us review the launch checklist.\n[00:14] Priya Nair: I will finish QA testing by Friday."
+  }'
+```
+
+**AskFred Q&A:**
+```bash
+curl -X POST http://localhost:8000/api/meetings/<MEETING_ID>/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Who owns QA testing and when is it due?"}'
+```
+Example response:
+```json
+{
+  "answer": "Priya Nair is responsible for finishing QA testing by Friday.",
+  "citations": [
+    {
+      "segment_id": "a1b2c3d4-...",
+      "speaker_name": "Priya Nair",
+      "start_time": 14.0,
+      "text": "I will finish QA testing by Friday."
+    }
+  ]
+}
+```
+
+---
+
+## Supported Transcript Formats
+
+The parser (`backend/app/services/transcript_parser.py`) automatically detects and normalizes:
+
+- **Plain Text (`.txt` or pasted):**
+  ```text
+  [00:00] Vivek: Welcome everyone to the roadmap sync.
+  [00:15] Priya Nair: Thanks! Let's review customer feedback first.
+  ```
+  *(Also supports `Speaker (00:15): text` and un-timestamped lines with automatic speaking-rate timestamp estimation.)*
+
+- **WebVTT (`.vtt`):**
+  ```vtt
+  WEBVTT
+
+  00:00:00.000 --> 00:00:08.000
+  <v Vivek>Welcome everyone to the roadmap sync.</v>
+  ```
+
+- **JSON (`.json`):**
+  ```json
+  [
+    { "speaker": "Vivek", "start_time": 0, "end_time": 8, "text": "Welcome everyone." },
+    { "speaker": "Priya Nair", "start_time": 8, "end_time": 16, "text": "Happy to be here." }
+  ]
+  ```
 
 ---
 
 ## Local Setup Instructions
 
-### 1. Backend (FastAPI + SQLite)
+### Prerequisites
+- **Node.js 20+** and **npm**
+- **Python 3.11+**
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/Vivek77741/fireflies-clone.git
+cd fireflies-clone
+```
+
+### 2. Backend Setup (FastAPI + SQLite)
 ```bash
 cd backend
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
+
+# Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# macOS / Linux:
 # source .venv/bin/activate
 
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
-On first startup, the backend automatically creates `backend/fireflies.db` and seeds **10 realistic meetings** with full transcripts, summaries, chapters, action items, and soundbites. Interactive API docs are available at `http://localhost:8000/docs`.
+On first startup, the backend automatically creates `backend/fireflies.db` and seeds **10 realistic meetings** with full transcripts, summaries, chapters, action items, and soundbites.
 
-*(Optional)* Create `backend/.env` with `GEMINI_API_KEY=your_key_here` to enable **Gemini (`gemini-2.5-flash`)** for AI summaries, chapters, action items, regeneration, and AskFred chat. If omitted, the backend automatically falls back to its built-in deterministic NLP analyzer.
+*(Optional)* Create `backend/.env` to enable live **Google Gemini AI** summaries & AskFred chat:
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+```
 
-### 2. Frontend (Next.js)
+### 3. Frontend Setup (Next.js)
+Open a second terminal:
 ```bash
 cd frontend
 npm install
-# Ensure NEXT_PUBLIC_API_URL=http://localhost:8000 in frontend/.env.local
+```
+Create `frontend/.env.local`:
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
+Start the dev server:
+```bash
 npm run dev
 ```
-Open `http://localhost:3000` in your browser.
+Open **http://localhost:3000** in your browser.
 
 ---
 
-## Assumptions & Design Decisions
+## Environment Variables
 
-- **Gemini AI + Deterministic Fallback:** When `GEMINI_API_KEY` is configured in `backend/.env` (or cloud environment variables), Gemini (`gemini-2.5-flash`) powers AI Super Summaries, Bullet Notes, Chapters, Keywords, Sentiment, Action Items, and AskFred Q&A with exact timestamp citations. If no API key is set or the network is unavailable, the backend seamlessly falls back to local NLP heuristics so the app never breaks.
-- **Browser-Native Voice Playback:** Since real audio hosting and speech-to-text are out of scope, the media player combines a synchronized playback clock (`0.75x`–`2x` speed, `-10s`/`+10s`, chapter markers) with the browser's **Web Speech API** (`speechSynthesis`), assigning each speaker a distinct voice and pitch while staying bi-directionally synced with transcript lines.
-- **Default Authenticated User:** Assumes a default signed-in workspace user (`Vivek`) as specified in the assignment brief.
+| Variable | Location | Required | Default | Description |
+|---|---|---|---|---|
+| `GEMINI_API_KEY` | `backend/.env` | Optional | `""` | Enables Gemini (`gemini-2.5-flash`) for AI summaries, chapters, action items, regeneration, and AskFred Q&A. Falls back to local NLP if omitted. |
+| `DATABASE_URL` | `backend/.env` | Optional | `sqlite:///.../fireflies.db` | SQLAlchemy database connection URL |
+| `CORS_ORIGINS` | `backend/.env` | Optional | `*` | Allowed frontend origins |
+| `NEXT_PUBLIC_API_URL` | `frontend/.env.local` | Yes | `http://localhost:8000` | Base URL of the FastAPI backend |
 
 ---
 
-## Deployment Guide
+## Assumptions & Trade-offs
 
-- **Backend (Render / Railway):** Deploy `backend/` as a Python web service using start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and set `GEMINI_API_KEY` in environment variables.
-- **Frontend (Vercel / Netlify):** Deploy `frontend/` with environment variable `NEXT_PUBLIC_API_URL=https://<your-backend-url>`.
+- **Gemini AI + Local Fallback:** Using Gemini when `GEMINI_API_KEY` is configured delivers genuinely accurate summaries, action items, and AskFred Q&A, while the deterministic NLP fallback ensures the app remains 100% functional offline or without API quota.
+- **Browser-Native Multi-Speaker Voice Playback:** Because real speech-to-text and audio file hosting are out of scope, the sticky media player combines a synchronized playback clock (`0.75x`–`2x` speed, `-10s`/`+10s`, chapter ticks) with the browser's **Web Speech API** (`window.speechSynthesis`), giving each speaker a distinct voice and pitch while staying bi-directionally synced with the transcript.
+- **Default Logged-in User:** Assumes a default workspace user (**Vivek**, `vivek@company.com`) per the assignment specification; real OAuth/RBAC and live call bots are presented as "Coming Soon" placeholders.
+
+---
+
+## Free Deployment Guide (Render + Vercel)
+
+### 1. Deploy Backend on Render (Free Web Service)
+1. Go to [render.com](https://render.com) → **New +** → **Web Service** → connect `Vivek77741/fireflies-clone`.
+2. Configure:
+   - **Root Directory:** `backend`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+3. Add Environment Variable: `GEMINI_API_KEY` = your key.
+4. Deploy and copy the live backend URL (e.g., `https://fireflies-clone-api.onrender.com`).
+
+### 2. Deploy Frontend on Vercel (Free Hobby Plan)
+1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import `Vivek77741/fireflies-clone`.
+2. Configure:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** Next.js (auto-detected)
+3. Add Environment Variable:
+   - `NEXT_PUBLIC_API_URL` = `https://fireflies-clone-api.onrender.com` *(no trailing slash)*
+4. Click **Deploy** to get your live demo link.
