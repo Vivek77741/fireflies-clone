@@ -15,7 +15,6 @@ A full-stack clone of **Fireflies.ai** built with **Next.js (TypeScript)**, **Fa
 8. [Local Setup Instructions](#local-setup-instructions)
 9. [Environment Variables](#environment-variables)
 10. [Assumptions & Trade-offs](#assumptions--trade-offs)
-11. [Free Deployment Guide (Render + Vercel)](#free-deployment-guide-render--vercel)
 
 ---
 
@@ -415,25 +414,3 @@ Open **http://localhost:3000** in your browser.
 - **Gemini AI + Local Fallback:** Using Gemini when `GEMINI_API_KEY` is configured delivers genuinely accurate summaries, action items, and AskFred Q&A, while the deterministic NLP fallback ensures the app remains 100% functional offline or without API quota.
 - **Browser-Native Multi-Speaker Voice Playback:** Because real speech-to-text and audio file hosting are out of scope, the sticky media player combines a synchronized playback clock (`0.75x`–`2x` speed, `-10s`/`+10s`, chapter ticks) with the browser's **Web Speech API** (`window.speechSynthesis`), giving each speaker a distinct voice and pitch while staying bi-directionally synced with the transcript.
 - **Default Logged-in User:** Assumes a default workspace user (**Vivek**, `vivek@company.com`) per the assignment specification; real OAuth/RBAC and live call bots are presented as "Coming Soon" placeholders.
-
----
-
-## Free Deployment Guide (Render + Vercel)
-
-### 1. Deploy Backend on Render (Free Web Service)
-1. Go to [render.com](https://render.com) → **New +** → **Web Service** → connect `Vivek77741/fireflies-clone`.
-2. Configure:
-   - **Root Directory:** `backend`
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-3. Add Environment Variable: `GEMINI_API_KEY` = your key.
-4. Deploy and copy the live backend URL (e.g., `https://fireflies-clone-api.onrender.com`).
-
-### 2. Deploy Frontend on Vercel (Free Hobby Plan)
-1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import `Vivek77741/fireflies-clone`.
-2. Configure:
-   - **Root Directory:** `frontend`
-   - **Framework Preset:** Next.js (auto-detected)
-3. Add Environment Variable:
-   - `NEXT_PUBLIC_API_URL` = `https://fireflies-clone-api.onrender.com` *(no trailing slash)*
-4. Click **Deploy** to get your live demo link.
