@@ -1,5 +1,7 @@
 # Fireflies.ai Clone — Meeting Notes & Transcription Platform
 
+**Live Demo:** https://frontend-one-umber-22.vercel.app
+
 A full-stack clone of **Fireflies.ai** built with **Next.js (TypeScript)**, **FastAPI (Python)**, **SQLite**, and **Google Gemini AI**. Browse a searchable library of meetings, inspect interactive speaker-labeled transcripts with bi-directional media player & multi-speaker voice sync, read AI Super Summaries and extracted action items, ask **AskFred** grounded questions with clickable timestamp citations, clip Soundbites, and export notes to Markdown, TXT, or PDF.
 
 ---
