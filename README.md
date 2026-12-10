@@ -64,6 +64,91 @@ A full-stack clone of **Fireflies.ai** built with **Next.js (TypeScript)**, **Fa
 
 ## Database Schema (SQLite)
 
+Foreign key enforcement (`PRAGMA foreign_keys=ON`) is enabled on every SQLite connection, ensuring deleting a meeting cleanly cascades to all child records (`participants`, `transcript_segments`, `chapters`, `action_items`, `annotations`, and `meeting_tags`).
+
+```mermaid
+erDiagram
+    MEETINGS ||--o{ PARTICIPANTS : has
+    MEETINGS ||--o{ TRANSCRIPT_SEGMENTS : contains
+    MEETINGS ||--o{ CHAPTERS : outlines
+    MEETINGS ||--o{ ACTION_ITEMS : extracts
+    MEETINGS ||--o{ ANNOTATIONS : includes
+    MEETINGS }o--o{ TAGS : tagged_with
+    PARTICIPANTS ||--o{ TRANSCRIPT_SEGMENTS : speaks
+    TRANSCRIPT_SEGMENTS ||--o{ ANNOTATIONS : anchored_to
+
+    MEETINGS {
+        string id PK
+        string title
+        text description
+        datetime meeting_date
+        int duration_seconds
+        string platform
+        string host_name
+        boolean is_starred
+        text summary_overview
+        json summary_bullets
+        json keywords
+        float sentiment_positive
+        float sentiment_neutral
+        float sentiment_negative
+    }
+    PARTICIPANTS {
+        string id PK
+        string meeting_id FK
+        string name
+        string email
+        string avatar_color
+        float talk_time_seconds
+        int word_count
+    }
+    TRANSCRIPT_SEGMENTS {
+        string id PK
+        string meeting_id FK
+        string participant_id FK
+        string speaker_name
+        float start_time
+        float end_time
+        text text
+        string sentiment
+        boolean is_question
+        int order_index
+    }
+    CHAPTERS {
+        string id PK
+        string meeting_id FK
+        string title
+        text summary
+        float start_time
+        float end_time
+        int order_index
+    }
+    ACTION_ITEMS {
+        string id PK
+        string meeting_id FK
+        text text
+        string assignee
+        string due_date
+        boolean is_completed
+        string priority
+        float source_timestamp
+    }
+    TAGS {
+        string id PK
+        string name UK
+        string color
+    }
+    ANNOTATIONS {
+        string id PK
+        string meeting_id FK
+        string segment_id FK
+        string kind
+        string author_name
+        string title
+        text content
+    }
+```
+
 | Table | Purpose & Key Columns |
 |---|---|
 | `meetings` | Core meeting record: `id (PK)`, `title`, `description`, `meeting_date`, `duration_seconds`, `platform`, `host_name`, `is_starred`, `summary_overview`, `summary_bullets (JSON)`, `keywords (JSON)`, `sentiment_positive/neutral/negative`, timestamps |
