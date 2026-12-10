@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Fireflies.ai — AI Meeting Notes & Interactive Transcripts",
   description:
     "Browse meetings, inspect interactive speaker-labeled transcripts, read AI summaries & action items, and search across conversations.",
+  icons: {
+    icon: "/fireflies-logo.png",
+  },
 };
 
 export default function RootLayout({

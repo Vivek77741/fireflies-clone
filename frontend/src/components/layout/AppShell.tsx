@@ -107,12 +107,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           href="/"
           className="flex h-16 items-center gap-2.5 border-b border-slate-100 px-5 dark:border-slate-800/80"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#635BFF] via-[#7C3AED] to-[#EC4899] text-white shadow-md shadow-[#635BFF]/25">
-            <Sparkles className="h-5 w-5" />
-          </div>
+          <img
+            src="/fireflies-logo.png"
+            alt="Fireflies.ai logo"
+            className="h-9 w-9 rounded-xl object-contain shadow-xs ring-1 ring-slate-200/70 dark:ring-slate-700/70"
+          />
           <div className="leading-tight">
             <span className="block text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              fireflies<span className="text-[#635BFF]">.ai</span>
+              fireflies<span className="text-[#E62272]">.ai</span>
             </span>
             <span className="text-[11px] font-medium text-slate-400">
               AI Notetaker
