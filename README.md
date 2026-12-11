@@ -7,16 +7,36 @@ A full-stack clone of **Fireflies.ai** built with **Next.js (TypeScript)**, **Fa
 ---
 
 ## Table of Contents
-1. [Tech Stack](#tech-stack)
-2. [Features Implemented](#features-implemented)
-3. [Project Structure](#project-structure)
-4. [Architecture Overview](#architecture-overview)
-5. [Database Schema & Design Decisions](#database-schema--design-decisions)
-6. [API Overview & Examples](#api-overview--examples)
-7. [Supported Transcript Formats](#supported-transcript-formats)
-8. [Local Setup Instructions](#local-setup-instructions)
-9. [Environment Variables](#environment-variables)
-10. [Assumptions & Trade-offs](#assumptions--trade-offs)
+1. [Screenshots & UI Walkthrough](#screenshots--ui-walkthrough)
+2. [Tech Stack](#tech-stack)
+3. [Features Implemented](#features-implemented)
+4. [Project Structure](#project-structure)
+5. [Architecture Overview](#architecture-overview)
+6. [Database Schema & Design Decisions](#database-schema--design-decisions)
+7. [API Overview & Examples](#api-overview--examples)
+8. [Supported Transcript Formats](#supported-transcript-formats)
+9. [Local Setup Instructions](#local-setup-instructions)
+10. [Environment Variables](#environment-variables)
+11. [Assumptions & Trade-offs](#assumptions--trade-offs)
+
+---
+
+## Screenshots & UI Walkthrough
+
+### 1. 3-Pane Meeting Detail Workspace & Synced Media Player
+![3-Pane Meeting Detail Workspace](docs/screenshots/meeting-detail-3pane.jpg)
+
+- **Left Navigation & Top Bar:** Fireflies workspace shell with quick **Add to Live Meeting** button, navigation links (`Meetings`, `Uploads`, `Soundbites`, `Integrations`, `Team`, `Settings`), **`Ctrl+K` Global Search**, Dark/Light mode toggle, notifications, and profile (**Vivek**).
+- **Left Pane (AI Smart Filters & Analytics):** Filter the transcript by **All Transcript**, **Questions**, or **Highlights & Notes**; view the **Sentiment breakdown** (`Positive / Neutral / Negative %`); inspect **Speaker Talk-Time & Word Count** bars (click any speaker to filter their lines); and jump directly to **Chapters**.
+- **Center Pane (AI Super Summary & Action Items):** Displays the **Meeting Overview**, **Shorthand Bullet Notes**, one-click **"Regenerate with Gemini"** button, and an interactive **Action Items** checklist with assignees, due dates, priorities, and clickable source timestamps (`01:16`).
+- **Right Pane (Interactive Transcript):** Color-coded speaker avatars, timestamps, question badges (`Q`), live **search-within-transcript** with match highlighting, and **Auto-scroll** toggle. Clicking any line seeks the media player immediately.
+- **Bottom Sticky Media Player:** Play/Pause with multi-speaker browser voice playback, `-10s`/`+10s` skip, `0.75x`–`2x` speed control, active speaker indicator, seek bar with chapter markers, and mute toggle.
+
+### 2. AskFred AI — Gemini-Powered Meeting Chat
+![AskFred AI Meeting Chat](docs/screenshots/askfred-ai-chat.png)
+
+- **One-Click Quick Prompts:** Instant starter chips (*"Summarize the key decisions"*, *"List all action items and owners"*, *"What blockers or risks were mentioned?"*) plus a free-form chat input.
+- **Transcript-Grounded Answers:** Powered by **Google Gemini (`gemini-2.5-flash`)** using the full meeting transcript, overview, and action items to return accurate, clean prose answers along with clickable timestamp citations that jump straight to the referenced moment in the transcript.
 
 ---
 
